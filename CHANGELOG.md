@@ -6,6 +6,12 @@ changes documented in this repository.
 
 ## Unreleased
 
+### Changed
+
+- **Download progress display:** Show 100% worker progress as “Finalizing
+  download...” at 99% until the C++ manager reports a terminal result, so an
+  in-progress sort or file move is not presented as a completed download.
+
 ### Validation
 
 - Documented the bridge test command and the focused-then-full validation

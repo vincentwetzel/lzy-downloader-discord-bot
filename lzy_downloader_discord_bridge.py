@@ -2311,6 +2311,16 @@ async def run_download_job(
                 continue
                 
             raw_status = str(current_data["status_text"])
+            display_progress = current_data["progress"]
+            try:
+                if float(display_progress) >= 100.0:
+                    # Worker progress reaches 100% before the manager completes
+                    # verification, sorting, and moving. Keep Discord nonterminal
+                    # until the manager sends its final Completed/Failed event.
+                    raw_status = "Finalizing download..."
+                    display_progress = 99.0
+            except (TypeError, ValueError):
+                pass
             queue_position = current_data.get("queue_position")
             if isinstance(queue_position, (int, float)) and queue_position > 0:
                 raw_status = QUEUE_POSITION_REGEX.sub("", raw_status)
@@ -2318,7 +2328,7 @@ async def run_download_job(
             if len(raw_status) > 200:
                 raw_status = raw_status[:197] + "..."
             status_text = discord.utils.escape_markdown(raw_status).replace("|", "\\|")
-            progress_bar = create_progress_bar(current_data["progress"])
+            progress_bar = create_progress_bar(display_progress)
             
             display_title = current_data.get("title")
             if display_title:
