@@ -26,9 +26,11 @@ under their own service or process supervisor.
 - **Windows launchers:** `start_lzy_downloader_discord_bridge.bat` and `stop_lzy_downloader_discord_bridge.bat`
 - **Windows supervision:** The start launcher hands the supervisor loop to a minimized detached command child, then returns immediately. The bridge exits after prolonged Discord Gateway loss so the supervisor can restart it after sleep/wake failures; `on_ready` and `on_resumed` clear the watchdog after a successful reconnect. The launcher prevents duplicate supervisor loops, and both `/stop` and the stop launcher write a marker to prevent an intentional shutdown from being restarted.
 - **Responsibilities:**
-  - Handles `/download`, `/audio`, `/gallery`, `/downloads`, `/cancel`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop` slash commands. `/gallery` submits `download_type: gallery` so the C++ app uses `gallery-dl`.
+  - Handles `/download`, `/audio`, `/gallery`, `/downloads`, `/cancel`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop` slash commands. `/gallery` submits `download_type: gallery` so the C++ app starts with `gallery-dl`; `/download` submits video and can use the C++ no-video gallery fallback.
   - Accepts HTTP(S) links from authorized direct messages, including links
-    embedded in shared text or Markdown, as standard video downloads.
+    embedded in shared text or Markdown, as video-first requests. The C++
+    manager may pivot eligible no-video failures to gallery when extractor data
+    supports the URL.
   - Scans recent authorized DM history on startup for unacknowledged messages
     containing an HTTP(S) link and queues the extracted target when offline.
   - Sends concise DMs to the authorized user on connection, graceful shutdown, and after the tracked download batch drains on a terminal webhook event. The batch notice means work is finished, including failed or cancelled jobs.
@@ -52,8 +54,9 @@ under their own service or process supervisor.
 ## Download Flow
 1. An authorized user sends `/download`, `/audio`, or `/gallery`, or sends a
    URL or shared text containing an HTTP(S) link in DM. Markdown link targets
-   are preferred. DM URLs use the standard video download path; gallery URLs
-   use `/gallery`.
+   are preferred. DM URLs and `/download` use the video-first path, with an
+   eligible C++ pivot to gallery when no video is available; `/gallery` starts
+   with gallery-dl.
    Active job IDs can be listed with `/downloads` and cancelled with `/cancel`;
    DMs also accept `cancel <job_id>`.
 2. The bot validates the URL and checks whether the local API is already healthy.
@@ -77,7 +80,9 @@ under their own service or process supervisor.
 - Authorized DM messages containing an HTTP/HTTPS link are treated as missed
   requests when no newer bot reply in scanned history references the extracted
   URL and that URL is not already tracked as a Discord-origin job.
-- Missed requests are acknowledged in Discord and queued oldest-first using the same standard video download path as live DM URL requests.
+- Missed requests are acknowledged in Discord and queued oldest-first using
+  the same video-first request path as live DM URLs, including the C++ gallery
+  fallback.
 - The scan is intentionally limited to recent DM history so startup remains bounded and previously acknowledged requests are not replayed indefinitely.
 - This duplicate-prevention step uses bridge-owned provenance so a GUI download with the same URL does not suppress a missed Discord request.
 

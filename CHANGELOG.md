@@ -14,6 +14,10 @@ changes documented in this repository.
 
 ### Changed
 
+- **Video-first gallery fallback:** Plain authorized DM URLs and `/download`
+  can now complete gallery-only links through the C++ manager's one-time
+  extractor-checked pivot to `gallery-dl`; `/gallery` continues to select the
+  gallery worker directly. The bridge still submits default requests as video.
 - **Download progress display:** Show 100% worker progress as “Finalizing
   download...” at 99% until the C++ manager reports a terminal result, so an
   in-progress sort or file move is not presented as a completed download.

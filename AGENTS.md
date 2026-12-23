@@ -9,12 +9,14 @@ The primary Python process (`lzy_downloader_discord_bridge.py`) that maintains a
 - **Tasks:**
   - Listens for `/download`, `/audio`, `/gallery`, `/downloads`, `/cancel`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop`; `/help` is public and all other commands are restricted to the authorized Discord user.
   - Accepts HTTP(S) links embedded in authorized direct-message text,
-    including Markdown links, as standard video download requests. Gallery
-    requests use `/gallery`; direct-message URLs remain standard video requests.
-    Other DM users receive self-hosting setup guidance.
+    including Markdown links, as video-first requests. The C++ manager may
+    pivot eligible no-video failures to gallery downloads when bundled
+    gallery-dl extractor data matches. `/gallery` explicitly starts with the
+    gallery worker. Other DM users receive self-hosting setup guidance.
   - `/download`, `/audio`, and `/gallery` URL arguments accept shared text and
-    Markdown. `/gallery` submits the gallery type to the C++ API, which uses
-    `gallery-dl` and reports missing tool requirements.
+    Markdown. `/download` and plain DM links submit the video type; C++ may
+    pivot eligible failures to gallery. `/gallery` submits the gallery type
+    directly, and C++ reports missing tool requirements.
   - Scans recent authorized direct messages on startup and queues unacknowledged
     offline requests containing HTTP(S) links oldest-first, while skipping
     extracted URLs already tracked as Discord-origin jobs to avoid duplicates.

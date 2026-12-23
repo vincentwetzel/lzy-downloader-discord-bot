@@ -18,7 +18,7 @@ Instead of baking heavy Discord SDKs directly into the C++ desktop app, LzyDownl
 - `/downloads` - List active Discord-tracked downloads and their job IDs.
 - `/cancel <job_id>` - Request cancellation of an active download.
 - `/clear_failed` - Clear Discord-owned inactive recovery jobs (failed, stopped, errored, or completed) from `downloads_backup.json`.
-- `/download <url>` - Start a new standard video download.
+- `/download <url>` - Download a media URL, trying video first and using the gallery fallback when yt-dlp reports no video and gallery-dl supports the URL.
 - `/gallery <url>` - Download an image gallery with `gallery-dl`.
 - `/help` - List all available commands.
 - `/ping` - Ping the bot to check its status.
@@ -33,9 +33,10 @@ jobs by title and ID. Cancellation is asynchronous: the command confirms that
 the request was accepted, and the original progress message is updated when
 the C++ backend emits the terminal `Cancelled`/`Canceled` webhook state.
 
-Authorized users can also DM the bot an HTTP/HTTPS URL to start a standard
-video download without using a slash command. Gallery downloads must use
-`/gallery`; DM links always request a standard video download. DM text and the
+Authorized users can also DM the bot an HTTP/HTTPS URL to start a download
+without using a slash command. DM URLs use the same video-first and eligible
+gallery-fallback behavior as `/download`. Use `/gallery` to start directly with
+gallery-dl, or `/audio` for audio extraction. DM text and the
 `/download`, `/audio`, and `/gallery` URL values may contain shared text or
 Markdown links, and the bot extracts the HTTP(S) link target, including from
 Android share messages. In DMs, send `ping` to verify that the bot is online or
@@ -141,8 +142,10 @@ Once the bot is online, open Discord and run:
 ```
 
 The bot starts the download locally on your PC and reports progress in Discord.
-Use `/gallery` to route a gallery URL through the C++ app's `gallery-dl`
-pipeline, which requires `gallery-dl`, FFmpeg, and FFprobe. Use `/downloads` to
+Use `/gallery` to route a URL directly through the C++ app's `gallery-dl`
+pipeline, which requires `gallery-dl`, FFmpeg, and FFprobe. `/download` and
+plain DM links try video first and pivot to gallery when yt-dlp reports no
+video and gallery-dl supports the URL. Use `/downloads` to
 view Discord-tracked job IDs, `/cancel` to request cancellation, `/retry_failed`
 to requeue Discord-owned failed, stopped, or errored jobs, and `/clear_failed`
 to remove Discord-owned inactive backup entries after archiving the previous
