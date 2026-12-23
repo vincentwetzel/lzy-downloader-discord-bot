@@ -12,7 +12,7 @@ under their own service or process supervisor.
 - **Endpoint:** `127.0.0.1:<configured-port>` (default `8765`, discovered from the desktop app's `api_port.txt`)
 - **Framework:** C++ Qt6
 - **Features:**
-  - Exposes `POST /enqueue` to add downloads to the queue, including the requested download type (`video` or `audio`).
+  - Exposes `POST /enqueue` to add downloads to the queue, including the requested download type (`video`, `audio`, or `gallery`).
   - Exposes authenticated `POST /cancel` with `job_id` to route cancellation through the C++ download manager.
   - Exposes `GET /status` to retrieve active jobs with URL, title, progress, speed, ETA, and status data.
   - Pushes real-time state changes to the Discord bot's webhook server.
@@ -26,7 +26,7 @@ under their own service or process supervisor.
 - **Windows launchers:** `start_lzy_downloader_discord_bridge.bat` and `stop_lzy_downloader_discord_bridge.bat`
 - **Windows supervision:** The start launcher hands the supervisor loop to a minimized detached command child, then returns immediately. The bridge exits after prolonged Discord Gateway loss so the supervisor can restart it after sleep/wake failures; `on_ready` and `on_resumed` clear the watchdog after a successful reconnect. The launcher prevents duplicate supervisor loops, and both `/stop` and the stop launcher write a marker to prevent an intentional shutdown from being restarted.
 - **Responsibilities:**
-  - Handles `/download`, `/audio`, `/downloads`, `/cancel`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop` slash commands.
+  - Handles `/download`, `/audio`, `/gallery`, `/downloads`, `/cancel`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop` slash commands. `/gallery` submits `download_type: gallery` so the C++ app uses `gallery-dl`.
   - Accepts HTTP(S) links from authorized direct messages, including links
     embedded in shared text or Markdown, as standard video downloads.
   - Scans recent authorized DM history on startup for unacknowledged messages
@@ -50,8 +50,10 @@ under their own service or process supervisor.
 - **Environment Template:** `.env.example` documents the required bridge variables (`DISCORD_BOT_TOKEN`, `AUTHORIZED_USER_ID`, and `LZY_EXECUTABLE_PATH`) for local setup.
 
 ## Download Flow
-1. An authorized user sends `/download`, `/audio`, or a URL or shared text
-   containing an HTTP(S) link in DM. Markdown link targets are preferred.
+1. An authorized user sends `/download`, `/audio`, or `/gallery`, or sends a
+   URL or shared text containing an HTTP(S) link in DM. Markdown link targets
+   are preferred. DM URLs use the standard video download path; gallery URLs
+   use `/gallery`.
    Active job IDs can be listed with `/downloads` and cancelled with `/cancel`;
    DMs also accept `cancel <job_id>`.
 2. The bot validates the URL and checks whether the local API is already healthy.
@@ -59,7 +61,10 @@ under their own service or process supervisor.
    On Windows it leaves startup-window state unspecified; the app keeps the
    server window hidden until activation, then honors `--exit-after` after the
    queue becomes idle.
-4. The bot reads the local API token and sends `POST /enqueue` with the URL, download type, and an explicit `override_archive` confirmation for intentional bot requests.
+4. The bot reads the local API token and sends `POST /enqueue` with the URL,
+   download type, and an explicit `override_archive` confirmation for
+   intentional bot requests. `/gallery` selects the `gallery` type; the C++
+   coordinator checks for `gallery-dl`, FFmpeg, and FFprobe.
    - Cancellation uses the same bearer token and sends `POST /cancel` with `job_id`; the bridge waits for the C++ `Cancelled` webhook state before closing its progress task.
    - New jobs use a bridge-generated UUID in both `job_id` and `id` before `/enqueue` is sent. If the backend rejects the URL asynchronously, the rejection webhook can therefore update and clean up the correct Discord job.
 5. The bot receives instant webhook POST requests on `127.0.0.1:8766` and smoothly edits the original Discord message with progress, including the job's active queue position. (Polling is strictly prohibited).
@@ -93,6 +98,9 @@ under their own service or process supervisor.
 - The C++ API listens on `127.0.0.1:<configured-port>` (default `8765`); the bridge webhook listener accepts `POST /webhook` on `127.0.0.1:8766`.
 - The bridge reads and validates `<platform data root>/LzyDownloader/api_port.txt` before each API operation, falling back to `8765` when the discovery file is absent or invalid.
 - API requests use the coordinator-wide `api_token.txt` and validate it against the local API. Enqueue requests include `url`, `download_type`, `override_archive: true`, and a caller-supplied `job_id`/`id`.
+- Supported enqueue download types are `video`, `audio`, and `gallery`. The
+  bridge's `/gallery` command selects `gallery` to route the job through
+  `gallery-dl`.
 - Cancellation sends `POST /cancel` with `{ "job_id": "..." }`. Cancellation is only sent for a job currently tracked by the bridge; the terminal result arrives through the webhook.
 - Webhook payloads may identify a job with `job_id`, `id`, `jobId`, or `lzy_id`, and may include `parent_id`, `url`, `status`, `title`, progress fields, and `error`.
 - Multi-stream webhook payloads may include `overall_progress` as a finite percentage from 0 through 100; the bridge uses that field for active Discord rendering because the ordinary `progress` field is scoped to the currently transferring stream and can reset at video/audio handoff. Regressive aggregate updates are ignored while the job remains active, while terminal updates may set the final raw progress value.

@@ -938,6 +938,19 @@ async def help_cmd(interaction: discord.Interaction) -> None:
 @client.tree.command(name="download", description="Start a new download")
 @app_commands.describe(url="The URL of the media to download")
 async def download(interaction: discord.Interaction, url: str) -> None:
+    await start_interaction_download(interaction, url, "video")
+
+
+@client.tree.command(name="gallery", description="Download an image gallery")
+@app_commands.describe(url="The URL of the gallery to download")
+async def gallery(interaction: discord.Interaction, url: str) -> None:
+    await start_interaction_download(interaction, url, "gallery")
+
+
+async def start_interaction_download(
+    interaction: discord.Interaction, url: str, download_type: str
+) -> None:
+    """Validate and track an explicitly typed slash-command download."""
     if str(interaction.user.id) != AUTHORIZED_USER_ID:
         await interaction.response.send_message(UNAUTHORIZED_MESSAGE, ephemeral=True)
         return
@@ -951,7 +964,7 @@ async def download(interaction: discord.Interaction, url: str) -> None:
         return
 
     await interaction.response.send_message(
-        f"⏳ **Starting download:** <{url}>\n"
+        f"⏳ **Starting {download_type} download:** <{url}>\n"
         "*Running in background...*"
     )
     sent_msg = await interaction.original_response()
@@ -967,7 +980,13 @@ async def download(interaction: discord.Interaction, url: str) -> None:
                 await interaction.channel.send(new_content)
             
     client.loop.create_task(
-        run_download_job(url, edit_msg, send_msg, status_messages=[sent_msg])
+        run_download_job(
+            url,
+            edit_msg,
+            send_msg,
+            download_type=download_type,
+            status_messages=[sent_msg],
+        )
     )
 
 

@@ -19,6 +19,7 @@ Instead of baking heavy Discord SDKs directly into the C++ desktop app, LzyDownl
 - `/cancel <job_id>` - Request cancellation of an active download.
 - `/clear_failed` - Clear Discord-owned inactive recovery jobs (failed, stopped, errored, or completed) from `downloads_backup.json`.
 - `/download <url>` - Start a new standard video download.
+- `/gallery <url>` - Download an image gallery with `gallery-dl`.
 - `/help` - List all available commands.
 - `/ping` - Ping the bot to check its status.
 - `/retry_failed` - Retry Discord-owned failed, stopped, or errored recovery jobs from `downloads_backup.json`.
@@ -33,15 +34,16 @@ the request was accepted, and the original progress message is updated when
 the C++ backend emits the terminal `Cancelled`/`Canceled` webhook state.
 
 Authorized users can also DM the bot an HTTP/HTTPS URL to start a standard
-video download without using a slash command. DM text and `/download` or
-`/audio` URL values may contain shared text or Markdown links; the bot extracts
-the HTTP(S) link target, including from Android share messages. In DMs, send
-`ping` to verify that the bot is online or `cancel <job_id>` to request
-cancellation. Other users receive setup instructions instead of a silent
-response.
+video download without using a slash command. Gallery downloads must use
+`/gallery`; DM links always request a standard video download. DM text and the
+`/download`, `/audio`, and `/gallery` URL values may contain shared text or
+Markdown links, and the bot extracts the HTTP(S) link target, including from
+Android share messages. In DMs, send `ping` to verify that the bot is online or
+`cancel <job_id>` to request cancellation. Other users receive setup
+instructions instead of a silent response.
 
 ## Features
-- **Slash Commands:** Supports `/download <url>`, `/audio <url>`, `/downloads`, `/cancel <job_id>`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop`.
+- **Slash Commands:** Supports `/download <url>`, `/audio <url>`, `/gallery <url>`, `/downloads`, `/cancel <job_id>`, `/retry_failed`, `/clear_failed`, `/help`, `/ping`, and `/stop`.
 - **Self-serve Setup Guidance:** Public `/help` and unauthorized command/DM
   responses link users to LzyDownloader and explain how to run the bridge with
   their own Discord bot; the authorized owner's online notification remains a
@@ -133,11 +135,21 @@ Once the bot is online, open Discord and run:
 ```text
 /download url:https://www.youtube.com/watch?v=...
 /audio url:https://www.youtube.com/watch?v=...
+/gallery url:https://example.test/gallery/123
 /downloads
 /cancel job_id:<job-id-from-downloads>
 ```
 
-The bot starts the download locally on your PC and reports progress in Discord. Use `/downloads` to view Discord-tracked job IDs, `/cancel` to request cancellation, `/retry_failed` to requeue Discord-owned failed, stopped, or errored jobs, and `/clear_failed` to remove Discord-owned inactive backup entries after archiving the previous backup. GUI-submitted jobs are not listed, retried, or cleared by these commands. If the worker is unavailable, the bridge reloads `LZY_EXECUTABLE_PATH` from `.env` before attempting a launch, so path changes take effect without restarting the bridge.
+The bot starts the download locally on your PC and reports progress in Discord.
+Use `/gallery` to route a gallery URL through the C++ app's `gallery-dl`
+pipeline, which requires `gallery-dl`, FFmpeg, and FFprobe. Use `/downloads` to
+view Discord-tracked job IDs, `/cancel` to request cancellation, `/retry_failed`
+to requeue Discord-owned failed, stopped, or errored jobs, and `/clear_failed`
+to remove Discord-owned inactive backup entries after archiving the previous
+backup. GUI-submitted jobs are not listed, retried, or cleared by these
+commands. If the worker is unavailable, the bridge reloads
+`LZY_EXECUTABLE_PATH` from `.env` before attempting a launch, so path changes
+take effect without restarting the bridge.
 
 The bot receives progress and terminal states through the local webhook at
 `127.0.0.1:8766/webhook`; it does not poll the C++ `/status` endpoint for live

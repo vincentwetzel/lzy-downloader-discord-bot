@@ -6,6 +6,12 @@ changes documented in this repository.
 
 ## Unreleased
 
+### Added
+
+- **Gallery downloads:** Added the authorized `/gallery <url>` command, which
+  queues the request as `download_type: gallery` for the C++ `gallery-dl`
+  pipeline.
+
 ### Changed
 
 - **Download progress display:** Show 100% worker progress as “Finalizing

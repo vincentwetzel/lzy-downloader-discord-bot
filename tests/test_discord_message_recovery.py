@@ -48,6 +48,20 @@ class FakeWebhookRequest:
 
 
 class DiscordMessageRecoveryTests(unittest.TestCase):
+    def test_gallery_command_routes_to_gallery_download_type(self):
+        command = bridge.client.tree.get_command("gallery")
+        self.assertIsNotNone(command)
+        self.assertEqual(command.description, "Download an image gallery")
+
+        interaction = cast(Any, object())
+        url = "https://example.test/gallery/123"
+        with patch.object(
+            bridge, "start_interaction_download", new_callable=AsyncMock
+        ) as start_download:
+            asyncio.run(command.callback(interaction, url))
+
+        start_download.assert_awaited_once_with(interaction, url, "gallery")
+
     def test_extract_url_from_android_markdown_share(self):
         shared_text = (
             "Joe Trippi: Polling Problem "
