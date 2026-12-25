@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+*.code-workspace
 *.pem
 *.key
 
@@ -9,6 +10,8 @@
 *.log
 *.log.*
 bot_*.log
+bot.log
+bot.log.*
 downloads_backup.json
 downloads_backup.json.*
 *.db
@@ -29,6 +32,16 @@ ENV/
 /.test-*/
 /.test-results/
 /.test-runs/
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.tmp
+*.temp
+/LzyDownloader/
+lzy_downloader_discord_bridge.stop
 
 # Local tooling and agent state
 /.agents/
